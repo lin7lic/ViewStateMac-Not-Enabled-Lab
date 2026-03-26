@@ -1,0 +1,34 @@
+services:
+  vulnerable-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: viewstate-vulnerable
+    ports:
+      - "5000:5000"
+    networks:
+      - lab-network
+    restart: unless-stopped
+
+  attacker:
+    image: python:3.11-slim
+    container_name: viewstate-attacker
+    depends_on:
+      - vulnerable-app
+    volumes:
+      - ./app/attack.py:/attack.py:ro
+    networks:
+      - lab-network
+    entrypoint: >
+      sh -c "
+        pip install requests --quiet &&
+        sleep 5 &&
+        echo '等待目標啟動...' &&
+        python /attack.py
+      "
+    environment:
+      - TARGET_URL=http://vulnerable-app:5000/
+
+networks:
+  lab-network:
+    driver: bridge
